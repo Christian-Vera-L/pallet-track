@@ -2,7 +2,7 @@
 
 Sistema web que reemplaza el registro en papel de un packing de fruta: cada pallet tiene un código QR que muestra quién lo armó, cuándo y de qué lote viene, y calcula el pago por trato de cada trabajador.
 
-> **Estado:** en desarrollo, semana 1 de 4. Ya funcionan el acceso por roles, el modelo de datos y los datos de demo. Lotes, turnos, pallets, QR y reportes llegan en las semanas 2 y 3.
+> **Estado:** en desarrollo, semana 2 de 4. Ya funciona el recorrido completo de un pallet: se crea, se corrige, se cierra y se despacha o se anula, con su historial. El QR, los gráficos y el Excel llegan en la semana 3.
 
 La empresa (Frutícola Los Aromos), las personas, los productores y las tarifas son inventados.
 
@@ -21,19 +21,25 @@ Demo publicado: https://pallet-track.vercel.app
 - [x] Inicio de sesión con tres roles: administrador, supervisor y trabajador.
 - [x] Menú y pantallas según el rol, con permisos validados en el servidor.
 - [x] Producción y pago por trato del trabajador.
-- [ ] Lotes, turnos y pallets con estados (armando, cerrado, despachado, anulado).
+- [x] Lotes con búsqueda, y turnos de día o de noche que se abren y se cierran.
+- [x] Pallets con estados (armando, cerrado, despachado, anulado) e historial de quién hizo cada cambio.
+- [x] Lista de pallets con filtros por fecha, lote, estado, trabajador y turno.
+- [x] Administración de usuarios y tarifas.
 - [ ] Código QR por pallet que abre su ficha e historial.
 - [ ] Panel con gráficos y reporte en Excel según el rol.
 
 ## Stack
 
-Next.js 16 (App Router), TypeScript, Prisma 7, PostgreSQL, NextAuth.js, Tailwind CSS, Zod y Vitest.
+Next.js 16 (App Router, Server Actions), TypeScript, Prisma 7, PostgreSQL, NextAuth.js, Tailwind CSS, Zod, Vitest y Playwright.
 
 ## Decisiones técnicas
 
 - **Los permisos se validan en el servidor.** Hay una sola matriz de permisos ([`src/lib/permisos.ts`](src/lib/permisos.ts)). Cada página y acción la consulta con `exigirRol()` o `exigirPermiso()` ([`src/lib/sesion.ts`](src/lib/sesion.ts)), que responden 403 si el rol no corresponde. El menú se arma a partir de la misma matriz. Ocultar un botón no basta.
 - **La sesión se revisa contra la base en cada visita.** Si un administrador desactiva a un usuario, este pierde el acceso de inmediato, sin esperar a que venza su sesión.
 - **La tarifa se copia al pallet cuando se cierra.** Las tarifas nunca se editan: se crea una nueva con su fecha de vigencia. Así, un cambio de tarifa a mitad de temporada no altera lo ya trabajado.
+- **Los cambios de estado no se pisan.** Cada cambio es un `UPDATE ... WHERE estado IN (...)` dentro de una transacción, junto con su evento de historial. Si dos supervisores cierran el mismo pallet a la vez, solo el primero cambia la fila y el segundo ve "Este pallet ya fue cerrado". Las transiciones permitidas están en una función pura ([`src/lib/estados.ts`](src/lib/estados.ts)).
+- **Un doble toque crea un solo pallet.** El formulario envía un id único (`solicitudId`) con restricción `UNIQUE` en la base: si llega dos veces, se devuelve el pallet ya creado.
+- **Fechas en hora de Chile.** El servidor corre en UTC, pero el turno toma la fecha de Chile al abrirse y la conserva aunque el turno de noche pase la medianoche.
 - **Los pallets y usuarios no se borran.** Un pallet con error se anula con motivo y queda en el historial. Los usuarios se desactivan.
 - **Montos en pesos enteros.** No hay decimales ni errores de redondeo.
 - **El login no revela qué falló.** Email inexistente, contraseña incorrecta o cuenta desactivada reciben el mismo mensaje y tardan lo mismo.
@@ -68,7 +74,8 @@ Si no usas Docker, cambia `DATABASE_URL` en `.env` por la conexión a tu Postgre
 ## Tests y calidad
 
 ```bash
-npm test             # Vitest: permisos y cálculo del pago
+npm test             # Vitest: permisos, estados, validaciones, fechas y pago
+npm run test:e2e     # Playwright: recorrido completo en un celular de 375 px (recarga el seed)
 npm run lint
 npm run typecheck
 ```

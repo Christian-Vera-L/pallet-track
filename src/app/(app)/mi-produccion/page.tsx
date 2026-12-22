@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { db } from "@/lib/db";
 import { pesos, resumenPago } from "@/lib/pago";
 import { exigirPermiso } from "@/lib/sesion";
@@ -53,7 +54,9 @@ export default async function MiProduccion() {
         {pallets.map((p) => (
           <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
             <div>
-              <p className="font-mono font-medium">{p.codigo}</p>
+              <Link href={`/p/${p.id}`} className="font-mono font-medium text-emerald-700 underline">
+                {p.codigo}
+              </Link>
               <p className="text-stone-500">
                 Lote {p.lote.codigo} · calibre {p.calibre} · {p.creadoEn.toLocaleDateString("es-CL")}
               </p>

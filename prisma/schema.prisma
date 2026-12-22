@@ -83,6 +83,8 @@ model Pallet {
   cajas          Int
   estado         EstadoPallet @default(ARMANDO)
   tarifaAplicada Int?
+  // Id que genera el formulario: si llega dos veces (doble toque), se crea un solo pallet.
+  solicitudId    String?      @unique
   creadoEn       DateTime     @default(now())
   actualizadoEn  DateTime     @updatedAt
 
