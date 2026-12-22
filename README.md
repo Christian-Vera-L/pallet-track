@@ -14,7 +14,7 @@ Demo publicado: https://pallet-track.vercel.app
 | Supervisor | `supervisor@pallettrack.demo` | `demo1234` |
 | Trabajador | `trabajador@pallettrack.demo` | `demo1234` |
 
-El demo usa un plan gratuito: la primera visita después de un rato puede tardar unos segundos mientras la base de datos despierta.
+Los datos del demo se recargan todos los días a las 9:00 UTC (6:00 en Chile en verano), así que siempre hay producción de hoy y de la última semana, y lo que cambien otros visitantes no dura más de un día. El demo usa un plan gratuito: la primera visita después de un rato puede tardar unos segundos mientras la base de datos despierta.
 
 ![Recorrido de un pallet en el celular: se crea, muestra su QR, se cierra y se despacha, y el historial registra quién hizo cada cambio](docs/img/recorrido.gif)
 
@@ -86,6 +86,8 @@ Si no usas Docker, cambia `DATABASE_URL` en `.env` por la conexión a tu Postgre
 | `DATABASE_URL` | Conexión a PostgreSQL |
 | `NEXTAUTH_SECRET` | Firma las sesiones. Genera uno con `openssl rand -base64 32` |
 | `NEXTAUTH_URL` | URL pública de la app, por ejemplo `http://localhost:3000` |
+| `PERMITIR_RECARGA_DEMO` | Opcional. Con `1`, habilita `/api/cron/recargar-demo`, que **borra todo** y vuelve a cargar los datos de demo. Solo para el demo público |
+| `CRON_SECRET` | Opcional. Secreto que Vercel Cron envía a la recarga del demo; sin él, la ruta responde 401 |
 
 ## Tests y calidad
 

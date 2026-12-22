@@ -152,3 +152,27 @@ test.describe("demo público", () => {
     await expect(fila).not.toContainText("· desactivado");
   });
 });
+
+test.describe("recarga diaria del demo", () => {
+  test("sin el secreto se rechaza; con el secreto deja los datos de demo como nuevos", async ({ page, request }) => {
+    expect((await request.get("/api/cron/recargar-demo")).status()).toBe(401);
+    expect(
+      (await request.get("/api/cron/recargar-demo", { headers: { Authorization: "Bearer incorrecto" } })).status(),
+    ).toBe(401);
+
+    // Un pallet extra que la recarga debe borrar.
+    await entrar(page, "supervisor");
+    await crearPallet(page, { cajas: "33", trabajador: "Javiera Pérez" });
+
+    const respuesta = await request.get("/api/cron/recargar-demo", {
+      headers: { Authorization: `Bearer ${process.env.CRON_SECRET_E2E}` },
+    });
+    expect(respuesta.status()).toBe(200);
+    expect(await respuesta.json()).toMatchObject({ ok: true, pallets: 40 });
+
+    // Las sesiones anteriores ya no sirven (los usuarios se recrearon): se vuelve a entrar.
+    await entrar(page, "supervisor");
+    await page.goto("/pallets");
+    await expect(page.locator("tbody tr")).toHaveCount(40);
+  });
+});
