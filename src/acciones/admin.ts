@@ -14,6 +14,8 @@ import {
   type EstadoFormulario,
 } from "@/lib/validaciones";
 
+const CUENTAS_DEMO = ["admin@pallettrack.demo", "supervisor@pallettrack.demo", "trabajador@pallettrack.demo"];
+
 export async function crearUsuario(_previo: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
   await exigirPermiso("usuarios:gestionar");
 
@@ -46,6 +48,12 @@ export async function cambiarActivo(_previo: EstadoFormulario, datos: FormData):
 
   if (usuarioId === admin.id && !activo) {
     return { ok: false, mensaje: "No puedes desactivar tu propia cuenta" };
+  }
+
+  // El demo es público: las cuentas de prueba no se desactivan, para que sigan sirviendo a todos.
+  const objetivo = await db.usuario.findUnique({ where: { id: usuarioId }, select: { email: true } });
+  if (!activo && objetivo && CUENTAS_DEMO.includes(objetivo.email)) {
+    return { ok: false, mensaje: "Las cuentas de prueba del demo no se pueden desactivar" };
   }
 
   const { count } = await db.usuario.updateMany({ where: { id: usuarioId }, data: { activo } });

@@ -2,8 +2,6 @@
 
 Sistema web que reemplaza el registro en papel de un packing de fruta: cada pallet tiene un código QR que muestra quién lo armó, cuándo y de qué lote viene, y calcula el pago por trato de cada trabajador.
 
-> **Estado:** en desarrollo, semana 3 de 4. Ya funciona todo el recorrido: pallets con QR, panel con gráficos y reporte en Excel según el rol. Falta la semana 4: más tests, revisión de cada situación y capturas.
-
 La empresa (Frutícola Los Aromos), las personas, los productores y las tarifas son inventados.
 
 ## Demo
@@ -16,18 +14,33 @@ Demo publicado: https://pallet-track.vercel.app
 | Supervisor | `supervisor@pallettrack.demo` | `demo1234` |
 | Trabajador | `trabajador@pallettrack.demo` | `demo1234` |
 
+El demo usa un plan gratuito: la primera visita después de un rato puede tardar unos segundos mientras la base de datos despierta.
+
+![Recorrido de un pallet en el celular: se crea, muestra su QR, se cierra y se despacha, y el historial registra quién hizo cada cambio](docs/img/recorrido.gif)
+
+<table>
+  <tr>
+    <td><img src="docs/img/panel.png" alt="Panel con cajas del día, pallets por estado y gráfico de los últimos 7 días" width="520"></td>
+    <td><img src="docs/img/ficha-celular.png" alt="Ficha del pallet en el celular, con su código QR" width="220"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/img/reportes.png" alt="Reporte de producción por trabajador con descarga en Excel" width="520"></td>
+    <td><img src="docs/img/etiqueta.png" alt="Etiqueta de 10 por 10 centímetros con el QR para pegar en el pallet" width="220"></td>
+  </tr>
+</table>
+
 ## Funciones
 
-- [x] Inicio de sesión con tres roles: administrador, supervisor y trabajador.
-- [x] Menú y pantallas según el rol, con permisos validados en el servidor.
-- [x] Producción y pago por trato del trabajador.
-- [x] Lotes con búsqueda, y turnos de día o de noche que se abren y se cierran.
-- [x] Pallets con estados (armando, cerrado, despachado, anulado) e historial de quién hizo cada cambio.
-- [x] Lista de pallets con filtros por fecha, lote, estado, trabajador y turno.
-- [x] Administración de usuarios y tarifas.
-- [x] Código QR por pallet que abre su ficha e historial, y etiqueta de 10 × 10 cm para imprimir.
-- [x] Panel con cajas del día, pallets por estado y gráfico de los últimos 7 días.
-- [x] Reporte por rango de fechas y descarga en Excel: el supervisor lo recibe sin tarifas ni pagos.
+- Inicio de sesión con tres roles: administrador, supervisor y trabajador.
+- Menú y pantallas según el rol, con permisos validados en el servidor.
+- Producción y pago por trato del trabajador.
+- Lotes con búsqueda, y turnos de día o de noche que se abren y se cierran.
+- Pallets con estados (armando, cerrado, despachado, anulado) e historial de quién hizo cada cambio.
+- Lista de pallets con filtros por fecha, lote, estado, trabajador y turno.
+- Administración de usuarios y tarifas.
+- Código QR por pallet que abre su ficha e historial, y etiqueta de 10 × 10 cm para imprimir.
+- Panel con cajas del día, pallets por estado y gráfico de los últimos 7 días.
+- Reporte por rango de fechas y descarga en Excel: el supervisor lo recibe sin tarifas ni pagos.
 
 ## Stack
 
@@ -78,12 +91,21 @@ Si no usas Docker, cambia `DATABASE_URL` en `.env` por la conexión a tu Postgre
 
 ```bash
 npm test             # Vitest: permisos, estados, validaciones, fechas y pago
-npm run test:e2e     # Playwright: recorrido completo en un celular de 375 px (recarga el seed)
+npm run test:e2e     # Playwright: 26 tests en un celular de 375 px (borra la base local y recarga el seed)
 npm run lint
 npm run typecheck
 ```
 
-GitHub Actions corre lint, tipos, tests y build en cada push.
+GitHub Actions corre en cada push lint, tipos, tests unitarios y build, y además los tests end-to-end contra un PostgreSQL limpio.
+
+Cada situación del diseño (login fallido, dos supervisores cerrando a la vez, cambio de tarifa, reporte sin datos, etc.) está revisada una por una en [`docs/situaciones.md`](docs/situaciones.md), con el test que la comprueba.
+
+## Limitaciones conocidas
+
+- Sin conexión no se pueden registrar pallets.
+- Cada pallet es de un solo trabajador; los pallets armados entre varios quedan fuera.
+- No incluye liquidaciones de sueldo, descuentos legales ni impresoras térmicas: la etiqueta se imprime desde el navegador.
+- Escanear muchos pallets seguidos abre una página por código; para eso convendría una app con lector continuo.
 
 ## Licencia
 

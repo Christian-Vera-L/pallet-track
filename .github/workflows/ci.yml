@@ -19,3 +19,45 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: pallettrack
+          POSTGRES_PASSWORD: pallettrack
+          POSTGRES_DB: pallettrack
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pallettrack"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://pallettrack:pallettrack@localhost:5432/pallettrack
+      NEXTAUTH_SECRET: solo-para-ci
+      NEXTAUTH_URL: http://localhost:3100
+      # El seed y el servidor usan la hora de Chile, igual que el packing.
+      TZ: America/Santiago
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx prisma migrate deploy
+      - run: npm run build
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
