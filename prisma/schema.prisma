@@ -1,0 +1,122 @@
+// Modelo de datos de PalletTrack.
+// El pallet es la tabla central: pertenece a un lote, a un turno y a un trabajador.
+// Los montos se guardan como enteros en pesos chilenos.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Rol {
+  ADMIN
+  SUPERVISOR
+  TRABAJADOR
+}
+
+enum TipoTurno {
+  DIA
+  NOCHE
+}
+
+enum EstadoPallet {
+  ARMANDO
+  CERRADO
+  DESPACHADO
+  ANULADO
+}
+
+// Los usuarios se desactivan, nunca se borran.
+model Usuario {
+  id           String   @id @default(cuid())
+  nombre       String
+  email        String   @unique
+  passwordHash String
+  rol          Rol
+  activo       Boolean  @default(true)
+  creadoEn     DateTime @default(now())
+
+  turnosSupervisados Turno[]        @relation("SupervisorTurno")
+  pallets            Pallet[]       @relation("TrabajadorPallet")
+  eventos            EventoPallet[]
+}
+
+model Lote {
+  id             String   @id @default(cuid())
+  codigo         String   @unique
+  productor      String
+  variedad       String
+  kilos          Int
+  fechaRecepcion DateTime
+  creadoEn       DateTime @default(now())
+
+  pallets Pallet[]
+}
+
+// Un solo turno por fecha y tipo. La fecha es la del día en que se abrió,
+// aunque el turno de noche pase la medianoche.
+model Turno {
+  id           String    @id @default(cuid())
+  fecha        DateTime  @db.Date
+  tipo         TipoTurno
+  supervisorId String
+  abiertoEn    DateTime  @default(now())
+  cerradoEn    DateTime?
+
+  supervisor Usuario  @relation("SupervisorTurno", fields: [supervisorId], references: [id])
+  pallets    Pallet[]
+
+  @@unique([fecha, tipo])
+}
+
+// tarifaAplicada se copia al cerrar el pallet: un cambio de tarifa no altera lo ya trabajado.
+model Pallet {
+  id             String       @id @default(cuid())
+  codigo         String       @unique
+  loteId         String
+  turnoId        String
+  trabajadorId   String
+  calibre        String
+  cajas          Int
+  estado         EstadoPallet @default(ARMANDO)
+  tarifaAplicada Int?
+  creadoEn       DateTime     @default(now())
+  actualizadoEn  DateTime     @updatedAt
+
+  lote       Lote           @relation(fields: [loteId], references: [id])
+  turno      Turno          @relation(fields: [turnoId], references: [id])
+  trabajador Usuario        @relation("TrabajadorPallet", fields: [trabajadorId], references: [id])
+  eventos    EventoPallet[]
+
+  @@index([estado])
+  @@index([trabajadorId])
+  @@index([turnoId])
+}
+
+// Las tarifas nunca se editan: se crea una nueva con su fecha de vigencia.
+model Tarifa {
+  id           String   @id @default(cuid())
+  montoPorCaja Int
+  vigenteDesde DateTime
+  creadoEn     DateTime @default(now())
+
+  @@index([vigenteDesde])
+}
+
+// Historial del pallet. Solo se agregan filas.
+model EventoPallet {
+  id        String   @id @default(cuid())
+  palletId  String
+  usuarioId String
+  accion    String
+  detalle   String?
+  creadoEn  DateTime @default(now())
+
+  pallet  Pallet  @relation(fields: [palletId], references: [id])
+  usuario Usuario @relation(fields: [usuarioId], references: [id])
+
+  @@index([palletId])
+}
