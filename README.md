@@ -8,7 +8,7 @@ La empresa (Frutícola Los Aromos), las personas, los productores y las tarifas 
 
 ## Demo
 
-Demo publicado: _pendiente_.
+Demo publicado: https://pallet-track.vercel.app
 
 | Rol | Email | Contraseña |
 | --- | --- | --- |
