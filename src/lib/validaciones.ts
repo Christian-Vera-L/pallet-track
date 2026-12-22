@@ -90,3 +90,14 @@ export const ESTADO_INICIAL: EstadoFormulario = { ok: false };
 export function erroresDe(error: z.ZodError): Record<string, string[] | undefined> {
   return z.flattenError(error).fieldErrors as Record<string, string[] | undefined>;
 }
+
+const MAX_DIAS_RANGO = 366;
+
+// Rango de fechas de reportes. Si la inicial es posterior a la final, no se consulta.
+export const rangoSchema = z
+  .object({ desde: fecha("la fecha inicial"), hasta: fecha("la fecha final") })
+  .refine((r) => r.desde <= r.hasta, { error: "La fecha inicial es posterior a la final", path: ["desde"] })
+  .refine((r) => (Date.parse(r.hasta) - Date.parse(r.desde)) / 86_400_000 < MAX_DIAS_RANGO, {
+    error: "El rango no puede superar un año",
+    path: ["hasta"],
+  });

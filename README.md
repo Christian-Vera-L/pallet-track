@@ -2,7 +2,7 @@
 
 Sistema web que reemplaza el registro en papel de un packing de fruta: cada pallet tiene un código QR que muestra quién lo armó, cuándo y de qué lote viene, y calcula el pago por trato de cada trabajador.
 
-> **Estado:** en desarrollo, semana 2 de 4. Ya funciona el recorrido completo de un pallet: se crea, se corrige, se cierra y se despacha o se anula, con su historial. El QR, los gráficos y el Excel llegan en la semana 3.
+> **Estado:** en desarrollo, semana 3 de 4. Ya funciona todo el recorrido: pallets con QR, panel con gráficos y reporte en Excel según el rol. Falta la semana 4: más tests, revisión de cada situación y capturas.
 
 La empresa (Frutícola Los Aromos), las personas, los productores y las tarifas son inventados.
 
@@ -25,12 +25,13 @@ Demo publicado: https://pallet-track.vercel.app
 - [x] Pallets con estados (armando, cerrado, despachado, anulado) e historial de quién hizo cada cambio.
 - [x] Lista de pallets con filtros por fecha, lote, estado, trabajador y turno.
 - [x] Administración de usuarios y tarifas.
-- [ ] Código QR por pallet que abre su ficha e historial.
-- [ ] Panel con gráficos y reporte en Excel según el rol.
+- [x] Código QR por pallet que abre su ficha e historial, y etiqueta de 10 × 10 cm para imprimir.
+- [x] Panel con cajas del día, pallets por estado y gráfico de los últimos 7 días.
+- [x] Reporte por rango de fechas y descarga en Excel: el supervisor lo recibe sin tarifas ni pagos.
 
 ## Stack
 
-Next.js 16 (App Router, Server Actions), TypeScript, Prisma 7, PostgreSQL, NextAuth.js, Tailwind CSS, Zod, Vitest y Playwright.
+Next.js 16 (App Router, Server Actions), TypeScript, Prisma 7, PostgreSQL, NextAuth.js, Tailwind CSS, Zod, qrcode, Recharts, ExcelJS, Vitest y Playwright.
 
 ## Decisiones técnicas
 
@@ -39,6 +40,8 @@ Next.js 16 (App Router, Server Actions), TypeScript, Prisma 7, PostgreSQL, NextA
 - **La tarifa se copia al pallet cuando se cierra.** Las tarifas nunca se editan: se crea una nueva con su fecha de vigencia. Así, un cambio de tarifa a mitad de temporada no altera lo ya trabajado.
 - **Los cambios de estado no se pisan.** Cada cambio es un `UPDATE ... WHERE estado IN (...)` dentro de una transacción, junto con su evento de historial. Si dos supervisores cierran el mismo pallet a la vez, solo el primero cambia la fila y el segundo ve "Este pallet ya fue cerrado". Las transiciones permitidas están en una función pura ([`src/lib/estados.ts`](src/lib/estados.ts)).
 - **Un doble toque crea un solo pallet.** El formulario envía un id único (`solicitudId`) con restricción `UNIQUE` en la base: si llega dos veces, se devuelve el pallet ya creado.
+- **Una sola consulta de producción.** El panel, el reporte, el Excel y "Mi producción" usan la misma función ([`src/lib/produccion.ts`](src/lib/produccion.ts)) y el mismo criterio: solo cuentan los pallets cerrados o despachados. Por eso sus totales siempre coinciden, y un test end-to-end lo comprueba abriendo el Excel descargado.
+- **El QR es solo un enlace.** Contiene la dirección de la ficha (`/p/[id]`), así que la cámara normal del celular lo abre sin una app lectora. Si quien escanea no tiene sesión, entra y vuelve a ese pallet.
 - **Fechas en hora de Chile.** El servidor corre en UTC, pero el turno toma la fecha de Chile al abrirse y la conserva aunque el turno de noche pase la medianoche.
 - **Los pallets y usuarios no se borran.** Un pallet con error se anula con motivo y queda en el historial. Los usuarios se desactivan.
 - **Montos en pesos enteros.** No hay decimales ni errores de redondeo.

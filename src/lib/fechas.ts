@@ -39,3 +39,22 @@ export function mostrarFechaHora(fecha: Date): string {
 export function mostrarFecha(fecha: Date): string {
   return fecha.toLocaleDateString("es-CL", { timeZone: ZONA_HORARIA });
 }
+
+// Suma días a "AAAA-MM-DD" y devuelve el mismo formato.
+export function sumarDias(texto: string, dias: number): string {
+  const fecha = aFechaSola(texto);
+  fecha.setUTCDate(fecha.getUTCDate() + dias);
+  return fecha.toISOString().slice(0, 10);
+}
+
+// Lista de días entre dos fechas, ambas incluidas.
+export function diasEntre(desde: string, hasta: string): string[] {
+  const dias: string[] = [];
+  for (let dia = desde; dia <= hasta; dia = sumarDias(dia, 1)) dias.push(dia);
+  return dias;
+}
+
+// "lun 21" para el eje del gráfico.
+export function etiquetaDia(texto: string): string {
+  return aFechaSola(texto).toLocaleDateString("es-CL", { timeZone: "UTC", weekday: "short", day: "numeric" });
+}

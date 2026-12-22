@@ -34,3 +34,26 @@ const formatoPesos = new Intl.NumberFormat("es-CL", {
 export function pesos(monto: number): string {
   return formatoPesos.format(monto);
 }
+
+export type PalletProduccion = PalletParaPago & {
+  trabajadorId: string;
+  trabajador: string;
+  dia: string; // "AAAA-MM-DD" en hora de Chile
+};
+
+export type FilaTrabajador = { trabajadorId: string; trabajador: string; pallets: number; cajas: number; monto: number };
+
+// Producción y pago por trabajador, ordenado por cajas. Solo cuentan los cerrados o despachados.
+export function porTrabajador(pallets: readonly PalletProduccion[]): FilaTrabajador[] {
+  const grupos = new Map<string, PalletProduccion[]>();
+  for (const p of pallets) grupos.set(p.trabajadorId, [...(grupos.get(p.trabajadorId) ?? []), p]);
+  return [...grupos.values()]
+    .map((grupo) => ({ trabajadorId: grupo[0].trabajadorId, trabajador: grupo[0].trabajador, ...resumenPago(grupo) }))
+    .filter((fila) => fila.pallets > 0)
+    .sort((a, b) => b.cajas - a.cajas || a.trabajador.localeCompare(b.trabajador));
+}
+
+// Cajas producidas por día, incluidos los días sin producción, para el gráfico.
+export function cajasPorDia(pallets: readonly PalletProduccion[], dias: readonly string[]) {
+  return dias.map((dia) => ({ dia, cajas: resumenPago(pallets.filter((p) => p.dia === dia)).cajas }));
+}

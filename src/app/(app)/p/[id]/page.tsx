@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { forbidden, notFound } from "next/navigation";
 import { AccionesEstado, FormularioEditarPallet } from "@/components/AccionesPallet";
 import { Tarjeta } from "@/components/ui";
@@ -6,6 +7,7 @@ import { accionesDisponibles, esEditable, ETIQUETA_ESTADO, type AccionPallet } f
 import { mostrarFechaHora, mostrarFechaSola } from "@/lib/fechas";
 import { pesos } from "@/lib/pago";
 import { puede, type Accion } from "@/lib/permisos";
+import { qrSvg, urlPallet } from "@/lib/qr";
 import { exigirRol } from "@/lib/sesion";
 
 const PERMISO: Record<AccionPallet, Accion> = {
@@ -21,7 +23,7 @@ const COLOR_ESTADO = {
   ANULADO: "bg-stone-200 text-stone-700",
 } as const;
 
-// Ficha del pallet. Es la página que abrirá el QR (semana 3).
+// Ficha del pallet: es la página que abre el QR. Diseñada primero para celular.
 export default async function FichaPallet({ params }: PageProps<"/p/[id]">) {
   const usuario = await exigirRol("ADMIN", "SUPERVISOR", "TRABAJADOR");
   const { id } = await params;
@@ -46,6 +48,7 @@ export default async function FichaPallet({ params }: PageProps<"/p/[id]">) {
     esEditable(pallet.estado) && puede(usuario.rol, "pallets:editar") && (usuario.rol !== "TRABAJADOR" || esPropio);
   // El supervisor no ve montos de pago.
   const verPago = usuario.rol === "ADMIN" || (usuario.rol === "TRABAJADOR" && esPropio);
+  const qr = await qrSvg(await urlPallet(pallet.id));
   const lotes = puedeEditar
     ? await db.lote.findMany({ orderBy: { fechaRecepcion: "desc" }, take: 50, select: { id: true, codigo: true, variedad: true } })
     : [];
@@ -94,6 +97,32 @@ export default async function FichaPallet({ params }: PageProps<"/p/[id]">) {
             </div>
           )}
         </dl>
+      </Tarjeta>
+
+      <Tarjeta>
+        <details open={pallet.estado === "ARMANDO"} className="group">
+          <summary className="cursor-pointer list-none font-medium marker:hidden">
+            <span className="group-open:hidden">Ver código QR</span>
+            <span className="hidden group-open:inline">Código QR</span>
+          </summary>
+          <div className="mt-3 flex flex-col items-center gap-3 sm:flex-row sm:items-start">
+            <div
+              role="img"
+              aria-label={`Código QR del pallet ${pallet.codigo}`}
+              className="w-48 shrink-0 [&_svg]:h-auto [&_svg]:w-full"
+              dangerouslySetInnerHTML={{ __html: qr }}
+            />
+            <div className="flex flex-col gap-2 text-sm text-stone-600">
+              <p>Muestra este código al supervisor o pégalo en el pallet. Al escanearlo con la cámara se abre esta ficha.</p>
+              <Link
+                href={`/p/${pallet.id}/etiqueta`}
+                className="self-start rounded-md border border-stone-300 bg-white px-4 py-2.5 font-medium text-stone-800 hover:bg-stone-100"
+              >
+                Imprimir etiqueta
+              </Link>
+            </div>
+          </div>
+        </details>
       </Tarjeta>
 
       {puedeEditar && (

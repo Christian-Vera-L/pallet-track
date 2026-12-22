@@ -12,7 +12,7 @@ export default async function LayoutApp({ children }: LayoutProps<"/">) {
 
   return (
     <>
-      <header className="border-b border-stone-200 bg-white">
+      <header className="border-b border-stone-200 bg-white print:hidden">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3">
           <Link href="/" className="font-semibold">
             PalletTrack
@@ -36,7 +36,7 @@ export default async function LayoutApp({ children }: LayoutProps<"/">) {
           </ul>
         </nav>
       </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</main>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 print:p-0">{children}</main>
     </>
   );
 }
